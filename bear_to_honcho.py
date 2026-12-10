@@ -100,8 +100,20 @@ def save_state(state: dict[str, Any]) -> None:
 
 
 def honcho_headers() -> dict[str, str]:
-    """Headers for Honcho API calls (no auth for self-hosted)."""
-    return {"Content-Type": "application/json"}
+    """Headers for Honcho API calls. Auth enabled 2026-10-27 (JWT bearer)."""
+    headers = {"Content-Type": "application/json"}
+    token = os.environ.get("HONCHO_API_KEY")
+    if not token:
+        # Fallback: the workspace-scoped JWT minted when auth was enabled
+        # (this ingestor writes to the hermes_work_assistant workspace).
+        try:
+            with open("/home/dan.rohan/honcho/hermes_work_assistant.jwt") as f:
+                token = f.read().strip()
+        except OSError:
+            pass
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
 
 
 def honcho_post(path: str, body: dict[str, Any], dry_run: bool = False) -> Optional[Any]:
